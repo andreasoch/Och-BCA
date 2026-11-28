@@ -1,6 +1,6 @@
 // Bildmuse – Service Worker: macht die App installierbar und offline startbar.
 // Er speichert nur die App-Dateien, niemals deine Bilder oder Schlüssel (die liegen verschlüsselt in IndexedDB).
-const CACHE = 'och-muse-v2';
+const CACHE = 'och-muse-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

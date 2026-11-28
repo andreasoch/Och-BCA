@@ -111,7 +111,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 <!-- App -->
 <section id="vApp" class="hidden">
   <header class="top">
-    <div class="brand"><img src="icon-192.png" alt=""><h1>Bildmuse</h1></div>
+    <div class="brand"><img src="icon-192.png" alt=""><h1>Bildmuse</h1><small class="muted" id="verTop"></small></div>
     <button class="btn sm ghost" id="btnLock" type="button">Sperren</button>
   </header>
   <nav class="tabs" role="tablist">
@@ -154,6 +154,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 
     <div class="card">
       <button class="btn primary block" id="btnGo" type="button" disabled>Muse ins Bild setzen</button>
+      <p class="hint" id="aiInfo" style="text-align:center"></p>
       <div id="busy" class="hidden" aria-live="polite"><div class="spinner"></div><p class="muted" style="text-align:center">Die KI arbeitet – das dauert meist 10–40 Sekunden.</p></div>
       <p class="err" id="goErr" role="alert"></p>
     </div>
@@ -206,6 +207,9 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
       <p class="hint" id="keyHint"></p>
       <label for="sModel">Modell</label>
       <input class="input" id="sModel" autocomplete="off" spellcheck="false">
+      <button class="btn sm block" id="btnModels" type="button" style="margin-top:8px">Verfügbare Bildmodelle bei diesem Anbieter abrufen</button>
+      <div class="chips" id="modelList" style="margin-top:8px"></div>
+      <p class="hint" id="modelHint"></p>
       <p class="hint">Nur ändern, wenn der Anbieter ein neueres Bildmodell anbietet.</p>
       <label class="check" style="margin-top:16px"><input type="checkbox" id="sMark"> Kleines „KI“-Zeichen in gespeicherte und geteilte Bilder setzen</label>
       <label class="check"><input type="checkbox" id="sKeepOrig"> Original in der Galerie mitspeichern (Vorher/Nachher)</label>
@@ -239,7 +243,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 
 <script>
 'use strict';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const $ = s => document.querySelector(s);
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -433,12 +437,14 @@ async function onFile(f) {
 $('#file').onchange = e => { onFile(e.target.files[0]); e.target.value = ''; };
 $('#file2').onchange = e => { onFile(e.target.files[0]); e.target.value = ''; };
 $('#btnPick').onclick = () => $('#file2').click();
-function updateGo() { $('#btnGo').disabled = !srcBlob || !SET.key || busy; $('#btnDice').disabled = busy; $('#btnAgain').disabled = busy; $('#needKey').hidden = !!SET.key; }
+function showAi() { $('#aiInfo').textContent = SET.key ? `KI: ${SET.provider === 'openai' ? 'OpenAI' : 'Google Gemini'} · Modell ${curModel()}` : ''; $('#verTop').textContent = ' v' + VERSION; }
+function updateGo() { showAi(); $('#btnGo').disabled = !srcBlob || !SET.key || busy; $('#btnDice').disabled = busy; $('#btnAgain').disabled = busy; $('#needKey').hidden = !!SET.key; }
 
 /* ---------- KI-Aufruf ---------- */
+const curModel = () => RETIRED[SET.model] || SET.model;
 async function callGemini(jpeg, prompt) {
   const data = b64(await jpeg.arrayBuffer());
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SET.model)}:generateContent`, {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(curModel())}:generateContent`, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': SET.key },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: 'image/jpeg', data } }] }], generationConfig: { responseModalities: ['IMAGE', 'TEXT'] } }),
   });
@@ -455,7 +461,7 @@ async function callGemini(jpeg, prompt) {
 }
 async function callOpenAI(jpeg, prompt) {
   const fd = new FormData();
-  fd.append('model', SET.model); fd.append('prompt', prompt); fd.append('image', jpeg, 'photo.jpg');
+  fd.append('model', curModel()); fd.append('prompt', prompt); fd.append('image', jpeg, 'photo.jpg');
   const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + SET.key }, body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(apiErr(r.status, j?.error?.message));
@@ -465,8 +471,8 @@ async function callOpenAI(jpeg, prompt) {
 function apiErr(status, msg) {
   if (status === 401 || status === 403) return 'API-Schlüssel ungültig oder ohne Berechtigung. Bitte in den Einstellungen prüfen.';
   if (status === 429) return 'Kontingent erschöpft oder zu viele Anfragen. Bitte später erneut versuchen oder Abrechnung beim Anbieter prüfen.';
-  if (status === 404) return 'Modell nicht gefunden. Bitte den Modellnamen in den Einstellungen prüfen.';
-  return `Fehler vom KI-Dienst (${status})` + (msg ? ': ' + String(msg).slice(0, 200) : '');
+  if (status === 404) return `Modell „${curModel()}“ nicht gefunden. In den Einstellungen „Verfügbare Bildmodelle abrufen“ tippen und eines auswählen.`;
+  return `Fehler vom KI-Dienst (${status})` + (msg ? ': ' + String(msg).slice(0, 200) : '') + ` [gesendet: ${SET.provider === 'openai' ? 'OpenAI' : 'Gemini'} · ${curModel()}]`;
 }
 async function addMark(blob) {
   const bmp = await createImageBitmap(blob);
@@ -568,7 +574,39 @@ function fillSettings() {
   $('#sMark').checked = SET.mark; $('#sKeepOrig').checked = SET.keepOrig; $('#sLock').value = String(SET.autolock);
   $('#setErr').textContent = ''; $('#ver').textContent = 'Version ' + VERSION; keyHint();
 }
-$('#sProv').onchange = () => { $('#sModel').value = MODELS[$('#sProv').value]; keyHint(); };
+$('#sProv').onchange = () => {
+  const p = $('#sProv').value, m = $('#sModel').value.trim();
+  const fits = p === 'openai' ? /^(gpt|dall)/i.test(m) : /^gemini|^imagen/i.test(m);
+  if (!fits) $('#sModel').value = MODELS[p];
+  $('#modelList').textContent = ''; $('#modelHint').textContent = ''; keyHint();
+};
+// Bildmodelle beim Anbieter abfragen (kostenlos, erzeugt kein Bild)
+$('#btnModels').onclick = async () => {
+  const p = $('#sProv').value, key = $('#sKey').value.trim(), list = $('#modelList'), hint = $('#modelHint');
+  list.textContent = ''; hint.textContent = 'Frage Modelle ab …';
+  if (!key) { hint.textContent = 'Bitte zuerst den API-Schlüssel eintragen.'; return; }
+  try {
+    let names = [];
+    if (p === 'openai') {
+      const r = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + key } });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(apiErr(r.status, j?.error?.message));
+      names = (j.data || []).map(m => m.id).filter(id => /image/i.test(id) && !/^dall-e/i.test(id));
+    } else {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': key } });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(apiErr(r.status, j?.error?.message));
+      names = (j.models || []).map(m => m.name.replace(/^models\//, '')).filter(id => /image/i.test(id) && !/^imagen/i.test(id));
+    }
+    names.sort().reverse();
+    if (!names.length) { hint.textContent = 'Dein Schlüssel hat keinen Zugriff auf Bildmodelle. Bei OpenAI: Organisation verifizieren bzw. im Projekt unter „Limits“ Bildmodelle freigeben.'; return; }
+    const cur = $('#sModel').value.trim();
+    hint.textContent = names.includes(cur) ? `„${cur}“ ist verfügbar.` : `„${cur}“ ist für deinen Schlüssel nicht verfügbar. Bitte eines der Modelle antippen und speichern.`;
+    for (const n of names) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n; b.setAttribute('aria-pressed', n === cur);
+      b.onclick = () => { $('#sModel').value = n; list.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); hint.textContent = `„${n}“ gewählt – jetzt „Speichern“ tippen.`; };
+      list.append(b);
+    }
+  } catch (x) { hint.textContent = x instanceof TypeError ? 'Keine Verbindung zum Anbieter.' : x.message; }
+};
 $('#btnSave').onclick = async () => {
   const key = $('#sKey').value.trim(), model = $('#sModel').value.trim();
   if (!/^[\w.\-]+$/.test(model)) { $('#setErr').textContent = 'Ungültiger Modellname.'; return; }
