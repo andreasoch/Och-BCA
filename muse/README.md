@@ -48,4 +48,4 @@ Kosten (Vermutung, Stand meines Wissens, bitte beim Anbieter prüfen): etwa 4 Ce
 | `index.html` | die komplette App |
 | `manifest.webmanifest`, `sw.js`, Icons | Installation und Offline-Start (nur App-Dateien, nie Bilder) |
 
-Version 1.2
+Version 1.3
