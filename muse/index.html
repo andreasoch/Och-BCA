@@ -239,7 +239,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 
 <script>
 'use strict';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const $ = s => document.querySelector(s);
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -283,9 +283,14 @@ const encJson = o => enc(te.encode(JSON.stringify(o)));
 const decJson = async o => JSON.parse(td.decode(await dec(o)));
 
 /* ---------- Einstellungen ---------- */
-const MODELS = { gemini: 'gemini-2.5-flash-image', openai: 'gpt-image-1' };
+const MODELS = { gemini: 'gemini-2.5-flash-image', openai: 'gpt-image-2.6-sunburst' };
+// Abgeschaltete Modelle automatisch auf den Nachfolger umstellen
+const RETIRED = { 'gpt-image-1': 'gpt-image-2.6-sunburst', 'gpt-image-1-mini': 'gpt-image-2.6-flare', 'gpt-image-1.5': 'gpt-image-2.6-sunburst' };
 let SET = { provider: 'gemini', key: '', model: MODELS.gemini, mark: true, keepOrig: true, autolock: 5 };
-async function loadSettings() { const o = await metaGet('settings'); if (o) SET = { ...SET, ...(await decJson(o)) }; }
+async function loadSettings() {
+  const o = await metaGet('settings'); if (o) SET = { ...SET, ...(await decJson(o)) };
+  if (RETIRED[SET.model]) { SET.model = RETIRED[SET.model]; await saveSettings(); }
+}
 async function saveSettings() { await metaPut('settings', await encJson(SET)); }
 
 /* ---------- Sperre ---------- */
@@ -450,7 +455,7 @@ async function callGemini(jpeg, prompt) {
 }
 async function callOpenAI(jpeg, prompt) {
   const fd = new FormData();
-  fd.append('model', SET.model); fd.append('prompt', prompt); fd.append('image', jpeg, 'photo.jpg'); fd.append('size', 'auto'); fd.append('quality', 'high');
+  fd.append('model', SET.model); fd.append('prompt', prompt); fd.append('image', jpeg, 'photo.jpg');
   const r = await fetch('https://api.openai.com/v1/images/edits', { method: 'POST', headers: { Authorization: 'Bearer ' + SET.key }, body: fd });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(apiErr(r.status, j?.error?.message));
