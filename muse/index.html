@@ -244,7 +244,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 
 <script>
 'use strict';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const $ = s => document.querySelector(s);
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -373,7 +373,8 @@ const SCENES = {
   room: { label: 'Raum', en: 'The photo shows a room; the woman should be placed naturally inside the room with correct floor contact.' },
 };
 const POOL = {
-  age: [['Mitte 20', 'in her mid twenties'], ['Ende 20', 'in her late twenties'], ['Anfang 30', 'in her early thirties'], ['Mitte 30', 'in her mid thirties'], ['Ende 30', 'in her late thirties'], ['Anfang 40', 'in her early forties'], ['Mitte 40', 'in her mid forties']],
+  age: [['Mitte 20', 'in her mid twenties'], ['Ende 20', 'in her late twenties'], ['Anfang 30', 'in her early thirties'], ['Mitte 30', 'in her mid thirties'], ['Ende 30', 'in her late thirties'], ['Anfang 40', 'in her early forties'], ['Mitte 40', 'in her mid forties'], ['Ende 40', 'in her late forties'], ['Anfang 50', 'in her early fifties'], ['Mitte 50', 'in her mid fifties'], ['Ende 50', 'in her late fifties'], ['Anfang 60', 'in her early sixties'], ['Mitte 60', 'in her mid sixties']],
+  figure: [['schlank', 'a slim figure'], ['sportlich-athletisch', 'an athletic, toned figure'], ['zierlich', 'a petite figure'], ['durchschnittlich', 'an average build'], ['kurvig', 'a curvy figure'], ['groß und schlank', 'a tall, slender figure'], ['vollschlank', 'a full-figured build']],
   look: [['mitteleuropäisch', 'Central European'], ['skandinavisch', 'Scandinavian'], ['mediterran', 'Mediterranean'], ['osteuropäisch', 'Eastern European'], ['lateinamerikanisch', 'Latin American'], ['ostasiatisch', 'East Asian'], ['südasiatisch', 'South Asian'], ['nahöstlich', 'Middle Eastern'], ['afrikanisch', 'African'], ['afroamerikanisch', 'African American']],
   hair: [['lange dunkelbraune Wellen', 'long dark brown wavy hair'], ['blonder Bob', 'a blonde bob'], ['roter Zopf', 'red hair in a loose braid'], ['schwarze, glatte lange Haare', 'long straight black hair'], ['hellbrauner Pferdeschwanz', 'light brown hair in a ponytail'], ['kurze dunkle Locken', 'short dark curls'], ['schulterlanges Kastanienbraun', 'shoulder-length chestnut hair'], ['hochgesteckter Dutt', 'hair in an elegant updo'], ['lange blonde Haare', 'long blonde hair'], ['grau-silberner Kurzhaarschnitt', 'a chic silver-grey pixie cut']],
   style: [['elegant', 'elegant'], ['sportlich', 'sporty'], ['lässig', 'casual'], ['klassisch', 'classic'], ['Business', 'business'], ['Boho', 'bohemian']],
@@ -395,14 +396,14 @@ const POSE = {
 const pick = a => a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
 let scene = 'auto', muse = null;
 function rollMuse() {
-  const age = pick(POOL.age), look = pick(POOL.look), hair = pick(POOL.hair), style = pick(POOL.style), mood = pick(POOL.mood);
+  const age = pick(POOL.age), figure = pick(POOL.figure), look = pick(POOL.look), hair = pick(POOL.hair), style = pick(POOL.style), mood = pick(POOL.mood);
   const sc = scene === 'auto' ? 'landscape' : scene;
-  muse = { age, look, hair, style, mood, outfit: OUTFIT[sc][style[1]], pose: pick(POSE[scene]) };
+  muse = { age, figure, look, hair, style, mood, outfit: OUTFIT[sc][style[1]], pose: pick(POSE[scene]) };
   renderMuse();
 }
 function renderMuse() {
   const dl = $('#museDl'); dl.textContent = '';
-  [['Alter', muse.age[0]], ['Typ', muse.look[0]], ['Haare', muse.hair[0]], ['Stil', muse.style[0]], ['Ausdruck', muse.mood[0]]].forEach(([k, v]) => {
+  [['Alter', muse.age[0]], ['Figur', muse.figure[0]], ['Typ', muse.look[0]], ['Haare', muse.hair[0]], ['Stil', muse.style[0]], ['Ausdruck', muse.mood[0]]].forEach(([k, v]) => {
     const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd);
   });
 }
@@ -411,7 +412,7 @@ function buildPrompt() {
   return [
     'Edit this photograph: add exactly one fictional adult woman so that the image becomes more aesthetically pleasing, like a professional lifestyle photo.',
     SCENES[scene].en,
-    `She is ${muse.age[1]}, of ${muse.look[1]} appearance, with ${muse.hair[1]}, ${muse.mood[1]}. She is attractive in a natural, tasteful way and wears ${muse.outfit} in a ${muse.style[1]} style. Pose: ${muse.pose}.`,
+    `She is ${muse.age[1]}, of ${muse.look[1]} appearance, with ${muse.figure[1]} and ${muse.hair[1]}, ${muse.mood[1]}. She is attractive in a natural, tasteful way and wears ${muse.outfit} in a ${muse.style[1]} style. Pose: ${muse.pose}.`,
     extra ? `Additional wish of the photographer: ${extra}` : '',
     'Requirements: keep the original photo (composition, background, objects, colours, perspective) unchanged except for adding her. Match lighting direction, colour temperature, grain, depth of field and shadows exactly so she looks photographed in the same moment. Use realistic scale and perspective. Fully clothed, non-sexual, respectful. She must be a fictional person and must not resemble any real or famous person. Do not add text, logos or watermarks. Keep the original aspect ratio.',
   ].filter(Boolean).join('\n');
@@ -497,7 +498,7 @@ async function generate() {
   if (!srcBlob || !SET.key || busy) return;
   busy = true; updateGo(); $('#goErr').textContent = ''; $('#busy').classList.remove('hidden'); $('#resultCard').classList.add('hidden');
   try {
-    const prompt = buildPrompt(), meta = { created: Date.now(), scene: SCENES[scene].label, muse: [muse.age[0], muse.look[0], muse.hair[0], muse.style[0]].join(' · '), provider: SET.provider };
+    const prompt = buildPrompt(), meta = { created: Date.now(), scene: SCENES[scene].label, muse: [muse.age[0], muse.figure[0], muse.look[0], muse.hair[0], muse.style[0]].join(' · '), provider: SET.provider };
     const raw = await (SET.provider === 'openai' ? callOpenAI : callGemini)(srcBlob, prompt);
     resultBlob = await addMark(raw);
     showCompare(srcBlob, resultBlob);

@@ -6,7 +6,7 @@ Fotografiere eine Landschaft, ein Objekt, ein Fahrzeug oder einen Raum. Die App 
 
 1. **Foto aufnehmen** (Kamera) oder aus der Mediathek wählen.
 2. **Motiv wählen:** Automatisch, Landschaft, Objekt, Fahrzeug oder Raum. Danach richten sich Kleidung und Pose.
-3. **Zufällige Muse:** Alter (Mitte 20 bis Mitte 40), Typ, Haare, Stil und Ausdruck werden zufällig gewürfelt. Mit 🎲 neu würfeln, bis es passt. Optional ein Zusatzwunsch (z. B. „lehnt am Geländer“).
+3. **Zufällige Muse:** Alter (Mitte 20 bis Mitte 60), Figur, Typ, Haare, Stil und Ausdruck werden zufällig gewürfelt. Mit 🎲 neu würfeln, bis es passt. Optional ein Zusatzwunsch (z. B. „lehnt am Geländer“).
 4. **„Muse ins Bild setzen“:** Das Foto geht an den KI-Dienst. Nach 10–40 Sekunden erscheint das Ergebnis mit Vorher/Nachher-Regler.
 5. **Teilen / Sichern:** Über das Teilen-Menü in die Fotos-App oder an andere Apps. Jedes Ergebnis landet zusätzlich verschlüsselt in der **Galerie**.
 
@@ -48,4 +48,4 @@ Kosten (Vermutung, Stand meines Wissens, bitte beim Anbieter prüfen): etwa 4 Ce
 | `index.html` | die komplette App |
 | `manifest.webmanifest`, `sw.js`, Icons | Installation und Offline-Start (nur App-Dateien, nie Bilder) |
 
-Version 1.3
+Version 1.4
