@@ -106,6 +106,15 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
     </form>
   </div>
   <p class="muted"><small>Alle Daten liegen verschlüsselt (AES-256) nur auf diesem Gerät.</small></p>
+  <div class="card hidden" id="forgotBox" style="margin-top:16px">
+    <h2>Passphrase vergessen?</h2>
+    <p class="muted">Ohne Passphrase lassen sich Galerie und API-Schlüssel nicht entschlüsseln – auch nicht von mir. Du kannst die Bildmuse aber zurücksetzen und neu einrichten. Dabei werden <strong>nur die Daten der Bildmuse</strong> auf diesem Gerät gelöscht (Galerie, Einstellungen, API-Schlüssel). Andere Apps wie CRM oder Fernweh bleiben unberührt.</p>
+    <p class="hint">Tipp vorher: Vielleicht hat dein Browser oder Passwortmanager die Passphrase gespeichert (Eintrag „Bildmuse“ bei github.io).</p>
+    <label for="wipeConfirm">Zum Bestätigen <strong>LÖSCHEN</strong> eintippen</label>
+    <input class="input" id="wipeConfirm" autocomplete="off" spellcheck="false">
+    <button class="btn block" id="btnLockWipe" type="button" style="margin-top:8px" disabled>Bildmuse zurücksetzen</button>
+  </div>
+  <p style="text-align:center;margin-top:8px"><button class="btn sm ghost hidden" id="btnForgot" type="button">Passphrase vergessen?</button></p>
 </section>
 
 <!-- App -->
@@ -244,7 +253,7 @@ nav.tabs button[aria-selected="true"]{background:var(--surface);box-shadow:var(-
 
 <script>
 'use strict';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const $ = s => document.querySelector(s);
 const te = new TextEncoder(), td = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
@@ -309,6 +318,7 @@ async function showLock() {
   $('#pw1').autocomplete = hasVault ? 'current-password' : 'new-password';
   $('#lockBtn').textContent = hasVault ? 'Entsperren' : 'Einrichten';
   $('#pw1').value = ''; $('#pw2').value = ''; $('#lockErr').textContent = '';
+  $('#btnForgot').classList.toggle('hidden', !hasVault); $('#forgotBox').classList.add('hidden'); $('#wipeConfirm').value = ''; $('#btnLockWipe').disabled = true;
   setTimeout(() => $('#pw1').focus(), 50);
 }
 // Fehlversuche: wachsende Wartezeit, auch über Neustarts hinweg
@@ -637,6 +647,16 @@ $('#btnChgDo').onclick = async () => {
     ['#c0', '#c1', '#c2'].forEach(s => $(s).value = ''); $('#chgBox').classList.add('hidden'); alert('Passphrase geändert.');
   } catch { e.textContent = 'Bisherige Passphrase falsch.'; }
 };
+// Nur die eigene Datenbank löschen – andere Apps derselben Adresse (CRM, Fernweh) bleiben erhalten
+async function wipeMuse() {
+  try { db.close(); } catch { }
+  await new Promise(r => { const q = indexedDB.deleteDatabase(DB_NAME); q.onsuccess = q.onerror = q.onblocked = r; });
+  try { localStorage.removeItem('och-muse-fail'); } catch { }
+  location.reload();
+}
+$('#btnForgot').onclick = () => { $('#forgotBox').classList.toggle('hidden'); $('#wipeConfirm').focus(); };
+$('#wipeConfirm').oninput = () => { $('#btnLockWipe').disabled = $('#wipeConfirm').value.trim().toUpperCase() !== 'LÖSCHEN'; };
+$('#btnLockWipe').onclick = () => { if (confirm('Bildmuse jetzt zurücksetzen? Galerie, Einstellungen und API-Schlüssel der Bildmuse sind danach endgültig weg.')) wipeMuse(); };
 $('#btnWipe').onclick = async () => {
   if (!confirm('Wirklich alles löschen? Galerie, Einstellungen und API-Schlüssel sind danach weg.')) return;
   db.close(); await new Promise(r => { const q = indexedDB.deleteDatabase(DB_NAME); q.onsuccess = q.onerror = q.onblocked = r; });
