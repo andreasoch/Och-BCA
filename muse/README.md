@@ -18,7 +18,7 @@ Die KI hat feste Vorgaben: fiktive Person, keine Ähnlichkeit mit realen oder be
 2. Auf dem Handy öffnen und installieren:
    - **iPhone (Safari):** Teilen → *Zum Home-Bildschirm*. Danach die App vom Home-Bildschirm aus einrichten (eigener Speicher).
    - **Android (Chrome):** Menü → *App installieren*.
-3. **Passphrase festlegen** (mindestens 12 Zeichen). Es gibt kein „Passwort vergessen“. Bewahre sie im Passwortmanager auf.
+3. **Passphrase festlegen** (mindestens 12 Zeichen) und im Passwortmanager aufbewahren. Vergessen? Im Sperrbildschirm „Passphrase vergessen?“ → `LÖSCHEN` eintippen → die Bildmuse wird zurückgesetzt (nur ihre eigenen Daten: Galerie, Einstellungen, API-Schlüssel; CRM und Fernweh bleiben erhalten). Danach neu einrichten.
 4. **API-Schlüssel eintragen** unter *Einstellungen*:
    - **Google Gemini (Voreinstellung):** Schlüssel unter aistudio.google.com → „Get API key“. Modell `gemini-2.5-flash-image`.
    - **OpenAI:** Schlüssel unter platform.openai.com → API keys. Modell `gpt-image-2.6-sunburst` (schneller: `gpt-image-2.6-flare`). `gpt-image-1` wurde am 23.10.2026 abgeschaltet.
@@ -48,4 +48,4 @@ Kosten (Vermutung, Stand meines Wissens, bitte beim Anbieter prüfen): etwa 4 Ce
 | `index.html` | die komplette App |
 | `manifest.webmanifest`, `sw.js`, Icons | Installation und Offline-Start (nur App-Dateien, nie Bilder) |
 
-Version 1.4
+Version 1.5
